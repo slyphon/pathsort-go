@@ -22,9 +22,11 @@ else
 lint:
 endif
 
+GO_FILES := $(shell find . -name '*.go' -not -path './.direnv/*')
+
 .PHONY: fmt
 fmt:
-	gofmt -w -s .
+	gofmt -w -s $(GO_FILES)
 
 .PHONY: test
 test:
@@ -55,7 +57,6 @@ $(DARWIN_BIN_PATH): $(BIN)
 $(DARWIN_ARM_BIN_PATH): $(BIN)
 	env GOOS=darwin GOARCH=arm64 go build -o $(DARWIN_ARM_BIN_PATH)
 
-
 BINARIES := $(ARM_BIN_PATH) $(LINUX_X86_BIN_PATH) $(DARWIN_BIN_PATH) $(DARWIN_ARM_BIN_PATH)
 
 VERSION ?= $(shell git describe --tags --always --dirty --match=v* 2> /dev/null || echo v0)
@@ -64,5 +65,15 @@ VERSION ?= $(shell git describe --tags --always --dirty --match=v* 2> /dev/null 
 clean:
 	rm -f $(BINARIES)
 
+.PHONY: build
+build: fmt lint | $(BIN) $(BINARIES)
+
+.PHONY: compress-bins
+compress-bins: $(ARM_BIN_PATH) $(LINUX_X86_BIN_PATH)
+	upx --best --lzma $(ARM_BIN_PATH) $(LINUX_X86_BIN_PATH)
+
+.PHONY: compress
+compress: build compress-bins
+
 .PHONY: all
-all: fmt lint | $(BIN) $(BINARIES)
+all: compress

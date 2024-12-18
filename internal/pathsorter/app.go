@@ -96,10 +96,10 @@ func loadConfigFromTree(tree *toml.Tree, homeStr string, env []string) (config *
 	var nullRE *regexp.Regexp
 
 	tpmap := make(map[string]*regexp.Regexp)
+	notFoundVarTags = make(map[string]bool)
 
 	for tag, ptrn := range tree.Get("patterns").(*toml.Tree).ToMap() {
-		var p string // god go is fucking obnoxious
-		p = ptrn.(string)
+		p := ptrn.(string) // god go is fucking obnoxious
 
 		newp := replaceEnvVars(p, envMap)
 		if newp == "" {
@@ -170,8 +170,8 @@ func LoadConfigFile(configPath string, homeStr string, env []string) (config *Co
 	return loadConfigFromTree(tree, homeStr, env)
 }
 
-/// validateNames iterates over the Order list of tags and will panic
-/// if they are not all defined in the Tags slice
+// validateNames iterates over the Order list of tags and will panic
+// if they are not all defined in the Tags slice
 func (c *Config) validateNames() (err error) {
 	tmap := make(map[string]bool, len(c.Tags))
 	for _, t := range c.Tags {
@@ -209,7 +209,7 @@ func (c *Config) makeBuckets() (buckets [][]string) {
 	return buckets
 }
 
-/// isDuplicate returns true if needle is found in haystack
+// / isDuplicate returns true if needle is found in haystack
 func isDuplicate(needle string, haystack []string) bool {
 	for _, h := range haystack {
 		if needle == h {
