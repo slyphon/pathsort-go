@@ -35,10 +35,11 @@ test:
 ##################################################################################
 # binaries to build
 
-ARM_BIN_NAME       	:= reorderpath.Linux.arm71
-DARWIN_BIN_NAME    	:= reorderpath.Darwin.x86_64
-DARWIN_ARM_BIN_NAME := reorderpath.Darwin.arm64
-LINUX_X86_BIN_NAME 	:= reorderpath.Linux.x86_64
+
+ARM_BIN_NAME       	:= pathsort-linux-arm71
+DARWIN_BIN_NAME    	:= pathsort-darwin-x64
+DARWIN_ARM_BIN_NAME := pathsort-darwin-arm64
+LINUX_X86_BIN_NAME 	:= pathsort-linux-x64
 
 ARM_BIN_PATH       	:= $(BIN)/$(ARM_BIN_NAME)
 DARWIN_BIN_PATH    	:= $(BIN)/$(DARWIN_BIN_NAME)
@@ -57,7 +58,10 @@ $(DARWIN_BIN_PATH): $(BIN)
 $(DARWIN_ARM_BIN_PATH): $(BIN)
 	env GOOS=darwin GOARCH=arm64 go build -o $(DARWIN_ARM_BIN_PATH)
 
+
 BINARIES := $(ARM_BIN_PATH) $(LINUX_X86_BIN_PATH) $(DARWIN_BIN_PATH) $(DARWIN_ARM_BIN_PATH)
+
+DIGESTS := $(ARM_BIN_PATH).sha256 $(LINUX_X86_BIN_PATH).sha256 $(DARWIN_BIN_PATH).sha256 $(DARWIN_ARM_BIN_PATH).sha256
 
 VERSION ?= $(shell git describe --tags --always --dirty --match=v* 2> /dev/null || echo v0)
 
@@ -75,5 +79,9 @@ compress-bins: $(ARM_BIN_PATH) $(LINUX_X86_BIN_PATH)
 .PHONY: compress
 compress: build compress-bins
 
+.PHONY: digest
+digest: compress
+	bash scripts/mk-digests.sh $(BINARIES)
+
 .PHONY: all
-all: compress
+all: build compress digest
