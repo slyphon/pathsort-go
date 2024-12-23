@@ -6,7 +6,6 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/moby/buildkit/frontend/dockerfile/shell"
 	toml "github.com/pelletier/go-toml"
 	log "github.com/sirupsen/logrus"
 )
@@ -21,7 +20,7 @@ func mustGetEnv(k string) string {
 
 var (
 	Path     = mustGetEnv("PATH")
-	envVarRe = regexp.MustCompile("([$][A-Za-z_][A-Za-z0-9_]+)\\b")
+	envVarRe = regexp.MustCompile(`([$][A-Za-z_][A-Za-z0-9_]+)\b`)
 )
 
 type (
@@ -37,12 +36,6 @@ type (
 		nullRE *regexp.Regexp
 	}
 )
-
-func check(e error) {
-	if e != nil {
-		panic(e)
-	}
-}
 
 // if we couldn't locate a var in the environment, we return the empty string
 func replaceEnvVars(ptrn string, envMap map[string]string) string {
@@ -88,11 +81,34 @@ func replaceEnvVars(ptrn string, envMap map[string]string) string {
 
 const notFoundVarLogMessage = "pattern %q contained environment variables that could not be expanded, it will be ignored"
 
+/* this copy-pasta from moby/buildkit
+ * I *swear* i have *no* idea how that happened
+ */
+func buildEnvs(env []string) map[string]string {
+	envs := map[string]string{}
+
+	for _, e := range env {
+		i := strings.Index(e, "=")
+
+		if i < 0 {
+			envs[e] = ""
+		} else {
+			k := e[:i]
+			v := e[i+1:]
+
+			// overwrite value if key already exists
+			envs[k] = v
+		}
+	}
+
+	return envs
+}
+
 func loadConfigFromTree(tree *toml.Tree, homeStr string, env []string) (config *Config, err error) {
 	var tags []string
 	var patterns []*regexp.Regexp
 	var notFoundVarTags map[string]bool
-	envMap := shell.BuildEnvs(env)
+	envMap := buildEnvs(env)
 	var nullRE *regexp.Regexp
 
 	tpmap := make(map[string]*regexp.Regexp)

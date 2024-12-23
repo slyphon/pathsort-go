@@ -67,7 +67,7 @@ VERSION ?= $(shell git describe --tags --always --dirty --match=v* 2> /dev/null 
 
 .PHONY: clean
 clean:
-	rm -f $(BINARIES)
+	rm -rf $(BIN)
 
 .PHONY: build
 build: fmt lint | $(BIN) $(BINARIES)
